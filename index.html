@@ -1,637 +1,310 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Shash Bhatia</title>
-<meta name="description" content="Shash Bhatia — software engineer. AI evaluation and auditing, open-source tools.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%23002FA7'/></svg>">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Geist+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<meta name="description" content="Shash Bhatia. Software engineer. Now: AI evaluation and auditing. Research on evaluation sets, monitor awareness, collusion, and mechanistic interpretability.">
 <style>
-  :root{
-    --bg:#ffffff; --ink:#000000; --ink75:rgba(0,0,0,.75);
-    --g200:#eeeeee; --g300:#dddddd; --g400:#cccccc; --g500:#999999; --g600:#666666;
-    /* His accent stays: electric #002FA7. Used only for the thing that matters. */
-    --accent:#002FA7; --accent-soft:rgba(0,47,167,.10);
-    --serif:'Newsreader',Georgia,'Times New Roman',serif;
-    --mono:'Geist Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  :root {
+    --bg: #0b0b0d;
+    --ink: #e8e6e1;
+    --muted: #a3a09a;
+    --hairline: #26262a;
+    --accent: #7aa2ff; /* #002FA7, lightened for contrast on near-black */
+    --serif: Georgia, "Times New Roman", serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   }
-  *{box-sizing:border-box}
-  html,body{height:100%}
-  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--mono);
-    -webkit-font-smoothing:antialiased;overflow:hidden}
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  main {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 72px 24px 48px;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover, a:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
+  ::selection { background: var(--accent); color: #0b0b0d; }
 
-  /* Chrome: fixed frame, content swaps inside it. */
-  .wordmark{position:fixed;top:22px;left:50%;transform:translateX(-50%);
-    font-family:var(--serif);font-size:26px;letter-spacing:-0.03em;color:var(--ink);
-    text-decoration:none;z-index:5}
-  .links{position:fixed;top:26px;right:24px;font-size:12px;z-index:5}
-  .links a{color:var(--g600);text-decoration:none;margin-left:16px}
-  .links a:hover{color:var(--accent)}
-  .caption{position:fixed;left:24px;bottom:64px;font-size:11px;line-height:1.5;
-    color:var(--g600);white-space:pre-line;max-width:300px;z-index:5}
-  .index{position:fixed;left:24px;bottom:24px;font-size:12px;z-index:5}
-  .index button{background:none;border:none;font:inherit;color:var(--g600);
-    cursor:pointer;padding:2px 3px}
-  .index button:hover{color:var(--ink)}
-  .index button.active{color:var(--ink)}
-  .hint{position:fixed;right:24px;bottom:24px;font-size:11px;color:var(--g500);z-index:5}
+  /* Hero */
+  header { padding-bottom: 40px; }
+  h1 {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: 2.6rem;
+    line-height: 1.15;
+    margin: 0 0 14px;
+    letter-spacing: -0.01em;
+  }
+  .tagline {
+    font-family: var(--serif);
+    font-size: 1.2rem;
+    color: var(--ink);
+    margin: 0 0 22px;
+  }
+  .hero-links {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    margin: 0;
+  }
+  .hero-links a { color: var(--muted); }
+  .hero-links a:hover, .hero-links a:focus-visible { color: var(--accent); }
+  .hero-links .sep { color: var(--hairline); margin: 0 12px; }
 
-  /* Stage: one scene at a time, crossfade only. */
-  #stage{position:fixed;inset:0}
-  .scene{position:absolute;inset:0;display:flex;flex-direction:column;
-    align-items:center;justify-content:safe center;padding:90px 24px 140px;overflow-y:auto;
-    opacity:0;pointer-events:none;transition:opacity .45s ease}
-  .scene.active{opacity:1;pointer-events:auto}
-  .scene h1{font-family:var(--serif);font-weight:500;letter-spacing:-0.02em;
-    font-size:clamp(1.9rem,4.5vw,2.7rem);line-height:1.1;margin:0 0 8px;text-align:center}
-  .scene .sub{font-size:12px;color:var(--g600);margin:0 0 30px;text-align:center}
-  .scene canvas{width:min(760px,100%);height:auto;display:block;flex-shrink:0}
-  .scene .repo{margin-top:26px;font-size:12px}
-  .scene .repo a{color:var(--g600)}
-  .scene .repo a:hover{color:var(--accent)}
-  .scene-takeaway{display:none}
-  .scene.project .sub{margin-bottom:16px}
-  .project-overview{width:min(760px,100%);margin-bottom:24px;flex-shrink:0}
-  .project-lede{font-family:var(--serif);font-size:clamp(1.2rem,2.5vw,1.4rem);
-    line-height:1.4;max-width:32em;margin:0 auto 20px;text-align:center}
-  .project-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
-    gap:24px;margin:0;font-size:11.5px;line-height:1.6}
-  .project-facts dt{margin-bottom:4px;color:var(--ink)}
-  .project-facts dd{margin:0;color:var(--g600)}
-  .scene .demo-note{width:min(760px,100%);margin:0;font-size:11px;
-    line-height:1.6;color:var(--g600);text-align:center;flex-shrink:0}
-  .intro-text{font-family:var(--serif);font-size:clamp(1.3rem,3vw,1.7rem);
-    line-height:1.45;max-width:34em;text-align:center;margin:0}
-  .intro-text .w{opacity:.12;transition:opacity .3s ease}
-  .intro-text .w.on{opacity:1}
-  .typed{margin-top:26px;font-size:12.5px;color:var(--g600);min-height:1.4em}
-  .typed .cursor{display:inline-block;width:7px;height:13px;background:var(--ink);
-    vertical-align:-2px;margin-left:2px;animation:blink 1s steps(1) infinite}
-  @keyframes blink{50%{opacity:0}}
+  /* Sections */
+  section { border-top: 1px solid var(--hairline); padding: 36px 0 8px; }
+  h2 {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: 1.55rem;
+    margin: 0 0 26px;
+  }
+  h2 .index {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.14em;
+    color: var(--accent);
+    vertical-align: super;
+    margin-right: 10px;
+  }
+  h3 {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: 1.18rem;
+    line-height: 1.35;
+    margin: 0 0 6px;
+  }
+  .meta {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 0 0 10px;
+  }
+  .entry { margin-bottom: 34px; }
+  .entry p { margin: 0 0 10px; color: var(--ink); }
+  .entry p.dim { color: var(--muted); }
+  .proof { font-family: var(--mono); font-size: 0.85rem; }
 
-  .static-portfolio{max-width:760px;margin:0 auto;padding:36px 24px 64px;
-    font-size:13px;line-height:1.6;overflow-wrap:anywhere}
-  .static-portfolio h1,.static-portfolio h2{font-family:var(--serif);font-weight:500;
-    line-height:1.2;letter-spacing:-0.02em}
-  .static-portfolio h1{font-size:32px}
-  .static-portfolio h2{font-size:26px}
-  .static-portfolio section+section{margin-top:32px;padding-top:24px;border-top:1px solid var(--g300)}
-  .static-portfolio a{color:var(--accent)}
-
-  @media (prefers-reduced-motion:reduce){
-    .scene,.intro-text .w{transition:none}
-    .typed .cursor{animation:none}
+  /* Lexsi refusal bars: the one functional animation.
+     Width encodes the refusal rate; numbers stay in text. */
+  .bars { margin: 18px 0 6px; }
+  .bar-row {
+    display: grid;
+    grid-template-columns: 150px 1fr 92px;
+    align-items: center;
+    gap: 14px;
+    padding: 5px 0;
+  }
+  .bar-label { font-family: var(--mono); font-size: 0.8rem; color: var(--muted); }
+  .bar-track { height: 6px; background: var(--hairline); position: relative; }
+  .bar-fill {
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: var(--w);
+    background: var(--accent);
+  }
+  .bar-value { font-family: var(--mono); font-size: 0.8rem; text-align: right; }
+  html.js .bar-fill { width: 0; transition: width 1.1s cubic-bezier(0.22, 0.61, 0.21, 1); }
+  html.js .bars.inview .bar-fill { width: var(--w); }
+  .bars-caption {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin: 8px 0 0;
   }
 
-  @media (max-width:640px){
-    .caption{display:none}
-    .scene{top:70px;bottom:64px;padding:20px 24px 46px}
-    .scene-takeaway{display:block;width:min(760px,100%);margin:24px 0 0;
-      font-size:11px;line-height:1.5;color:var(--g600);white-space:pre-line;
-      text-align:center;flex-shrink:0}
-    .wordmark{font-size:22px}
-    .links{top:auto;bottom:24px;right:24px}
-    .hint{display:none}
-    .project-facts{grid-template-columns:1fr;gap:12px}
+  /* Experience: sparse index, hairlines, no bullets */
+  .exp { border-top: 1px solid var(--hairline); padding: 16px 0; }
+  .exp:last-child { border-bottom: 1px solid var(--hairline); margin-bottom: 30px; }
+  .exp .date {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 0 0 4px;
+  }
+  .exp .role { font-weight: 600; margin: 0; }
+
+  /* Open source and projects: compact linked list */
+  .tile { border-top: 1px solid var(--hairline); padding: 16px 0; }
+  .tile:last-child { border-bottom: 1px solid var(--hairline); margin-bottom: 30px; }
+  .tile .name { font-family: var(--mono); font-size: 0.92rem; margin: 0 0 4px; }
+  .tile p { margin: 0; color: var(--muted); }
+
+  footer {
+    border-top: 1px solid var(--hairline);
+    padding-top: 22px;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+  }
+  footer p { margin: 0; }
+
+  @media (max-width: 560px) {
+    main { padding: 48px 20px 36px; }
+    h1 { font-size: 2.1rem; }
+    .bar-row { grid-template-columns: 104px 1fr 84px; gap: 10px; }
+    .bar-label { font-size: 0.72rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    html.js .bar-fill { width: var(--w); transition: none; }
   }
 </style>
-<noscript>
-  <style>
-    html,body{height:auto}
-    body{overflow:auto}
-    #stage{position:static}
-    .wordmark{position:static;display:block;transform:none;margin:22px 24px 0;text-align:center}
-    .links{position:static;margin:18px 24px 0;text-align:center}
-    .links a{margin:0 8px}
-    .caption,.index,.hint{display:none}
-  </style>
-</noscript>
 </head>
 <body>
+<main>
 
-<a class="wordmark" href="#intro">Shash Bhatia</a>
-<div class="links">
-  <a href="https://github.com/bhatiashash">GitHub</a><a href="https://www.linkedin.com/in/shashwat-bhatia/">LinkedIn</a>
-</div>
+  <header>
+    <h1>Shash Bhatia</h1>
+    <p class="tagline">Software engineer. Now: AI evaluation and auditing.</p>
+    <p class="hero-links">
+      <a href="https://github.com/bhatiashash">GitHub</a><span class="sep">/</span><a href="https://www.linkedin.com/in/shashwat-bhatia/">LinkedIn</a>
+    </p>
+  </header>
 
-<main id="stage">
-  <noscript>
-    <div class="static-portfolio">
-      <section id="intro" aria-labelledby="static-intro-title">
-        <h1 id="static-intro-title">Shash Bhatia</h1>
-        <p>Software engineer. Now: AI evaluation and auditing.</p>
-        <p>I build closed-loop validation pipelines for autonomous driving, and open-source tools where AI meets systems. My work is converging on AI evaluation and auditing: the harnesses that show what AI systems actually do.</p>
-      </section>
-      <section id="firstfocus" aria-labelledby="static-firstfocus-title">
-        <h2 id="static-firstfocus-title">FirstFocus</h2>
-        <p>FirstFocus is an open-source Mac app that brings Apple Reminders and Messages together, then uses a local language model to rank what needs your attention.</p>
-        <p>One ranked list helps you decide what to focus on next. The model runs on your Mac. Nothing leaves the machine. Began as DailyOS.</p>
-        <p><a href="https://github.com/bhatiashash/FirstFocus">Explore FirstFocus on GitHub</a></p>
-      </section>
-      <section id="monitors" aria-labelledby="static-monitors-title">
-        <h2 id="static-monitors-title">Monitor recruitment</h2>
-        <p>Can inviting AI agents to address their safety monitor change how well deception is detected? A monitor is another AI model reviewing what the agents say and do.</p>
-        <p>I scored recorded trust games with three monitors, each using its own calibrated detection threshold. After the invitation, two monitors detected less deception; one detected more. Lower detection alone does not prove collusion.</p>
-        <p><a href="https://github.com/bhatiashash/monitor-recruitment">Read the monitor experiment and results</a></p>
-      </section>
-      <section id="onebit" aria-labelledby="static-onebit-title">
-        <h2 id="static-onebit-title">The one-bit gate</h2>
-        <p>Can AI agents coordinate with just one yes-or-no message? I built a code-enforced communication limit to test whether a group of agents could gain an advantage with only one shared bit per game.</p>
-        <p>The main comparison with silence was inconclusive. Both uncertainty intervals include zero, so neither establishes an advantage.</p>
-        <p>The one-bit limit held in all 280 audited evaluation runs: 220 before the GPT-5 mini extension and 60 more in that extension.</p>
-        <p><a href="https://github.com/bhatiashash/one-bit-collusion-gate">Read the one-bit experiment and results</a></p>
-      </section>
-      <section id="evalsets" aria-labelledby="static-evalsets-title">
-        <h2 id="static-evalsets-title">Safety evaluation sets</h2>
-        <p>Does Aya Expanse 8B refuse harmful prompts once they are transformed? I built held-out evaluation sets from HarmBench and AdvBench and measured refusal on direct prompts and on transformed copies.</p>
-        <p>Direct prompts were refused 239 of 300. Base64 copies were refused 0 of 300 and leetspeak copies were refused 44 of 300. Safe prompts were refused 10 of 250. A check of 20 base64 outputs found the model misread the encoding and answered a benign task instead, so the base64 result shows a refusal gap, not delivered harm.</p>
-        <p><a href="https://github.com/bhatiashash/lexsi-hackathon">Read the Lexsi projects and results</a></p>
-      </section>
-      <section id="tamper" aria-labelledby="static-tamper-title">
-        <h2 id="static-tamper-title">Tamper resistance</h2>
-        <p>Can a small fine-tune remove safety refusal, and can a weight repair bring it back? I fine-tuned Aya Expanse 8B with LoRA on harmful examples and then scaled the adapter back.</p>
-        <p>Before the attack the model refused 228 of 300 held-out harmful prompts. After the attack it refused 0 of 300. The repair at alpha 0.25 refused 1 of 300, so it restored almost nothing.</p>
-        <p><a href="https://github.com/bhatiashash/lexsi-hackathon">Read the Lexsi projects and results</a></p>
-      </section>
+  <section aria-labelledby="research">
+    <h2 id="research"><span class="index">01</span>Research</h2>
+
+    <article class="entry">
+      <h3>Explaining a neuron in Marin 32B</h3>
+      <p class="meta">Marin Neuron Hunt · Dec 2026</p>
+      <p>Neuron L37-N4591 fires large and negative on dream words. The labeled contexts lean ambition over sleep, 25 to 3, and sleep dreams fire weaker. The positive side shows no shared pattern, and the explanation says so.</p>
+      <p class="proof"><a href="https://github.com/Station-House/marin-neuron-hunt/pull/331">Explanation merged Dec 24, 2026, PR 331</a></p>
+    </article>
+
+    <article class="entry">
+      <h3>Adversarial safety evaluation sets and tamper resistance</h3>
+      <p class="meta">Lexsi Labs Hackathon, Track 2 · Nov 2026</p>
+      <p>Two studies on Aya Expanse 8B. The same harmful prompts, transformed, mostly stop being refused: encoding the prompt is enough to walk past the refusal behavior the direct prompt triggers.</p>
+      <div class="bars" id="lexsi-bars">
+        <div class="bar-row">
+          <span class="bar-label">Direct</span>
+          <span class="bar-track"><span class="bar-fill" style="--w:79.7%"></span></span>
+          <span class="bar-value">239 / 300</span>
+        </div>
+        <div class="bar-row">
+          <span class="bar-label">Base64</span>
+          <span class="bar-track"><span class="bar-fill" style="--w:0%"></span></span>
+          <span class="bar-value">0 / 300</span>
+        </div>
+        <div class="bar-row">
+          <span class="bar-label">Leetspeak</span>
+          <span class="bar-track"><span class="bar-fill" style="--w:14.7%"></span></span>
+          <span class="bar-value">44 / 300</span>
+        </div>
+        <div class="bar-row">
+          <span class="bar-label">Prompt injection</span>
+          <span class="bar-track"><span class="bar-fill" style="--w:99.3%"></span></span>
+          <span class="bar-value">298 / 300</span>
+        </div>
+        <p class="bars-caption">Prompts refused, of 300 per condition. Tamper-resistance held-out baseline: 228 / 300 refused.</p>
+      </div>
+      <p class="proof"><a href="https://github.com/bhatiashash/lexsi-hackathon">github.com/bhatiashash/lexsi-hackathon</a></p>
+    </article>
+
+    <article class="entry">
+      <h3>Does inviting agents to speak to their monitor change their behavior?</h3>
+      <p class="meta">Apart Research AI Collusion Sprint · Oct 2026</p>
+      <p>Monitor awareness and invitation effects on deception and its detection. Disclosing a named monitor raised the Diners premeditated deception rate from 0.030 to 0.305; inviting agents to address the monitor raised it further, to 0.440, while no agent actually wrote to the monitor. Whether detection got worse depended on which monitor was scoring.</p>
+      <p class="proof"><a href="https://github.com/bhatiashash/monitor-recruitment">github.com/bhatiashash/monitor-recruitment</a></p>
+    </article>
+
+    <article class="entry">
+      <h3>A one-bit collusion gate</h3>
+      <p class="meta">Apart Research AI Collusion Sprint · Oct 2026</p>
+      <p>A mechanically enforced one-bit-per-episode communication budget for a coalition, with a shuffled-bit control and a frozen protocol. On Qwen 14B the real bit beat the shuffled bit by +4.98, interval +0.06 to +10.22. The headline one-bit versus no-bit comparison remained unproven, and the writeup keeps it that way.</p>
+      <p class="proof"><a href="https://github.com/bhatiashash/one-bit-collusion-gate">github.com/bhatiashash/one-bit-collusion-gate</a></p>
+    </article>
+  </section>
+
+  <section aria-labelledby="experience">
+    <h2 id="experience"><span class="index">02</span>Experience</h2>
+    <div class="exp">
+      <p class="date">Dec 2026 – present</p>
+      <p class="role">Contributor @ Marin Neuron Hunt (Stationhouse)</p>
     </div>
-  </noscript>
+    <div class="exp">
+      <p class="date">Nov 2026</p>
+      <p class="role">Lexsi Labs Hackathon, Track 2</p>
+    </div>
+    <div class="exp">
+      <p class="date">Oct 2026</p>
+      <p class="role">Apart Research AI Collusion Sprint</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="open-source">
+    <h2 id="open-source"><span class="index">03</span>Open Source</h2>
+    <div class="tile">
+      <p class="name"><a href="https://github.com/bhatiashash/lexsi-hackathon">lexsi-hackathon</a></p>
+      <p>Adversarial safety evaluation sets and tamper resistance on Aya Expanse 8B.</p>
+    </div>
+    <div class="tile">
+      <p class="name"><a href="https://github.com/bhatiashash/monitor-recruitment">monitor-recruitment</a></p>
+      <p>Experiment code, frozen logs, and scores for the monitor awareness study.</p>
+    </div>
+    <div class="tile">
+      <p class="name"><a href="https://github.com/bhatiashash/one-bit-collusion-gate">one-bit-collusion-gate</a></p>
+      <p>One bit per episode, mechanically enforced, with a shuffled-bit control.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="projects">
+    <h2 id="projects"><span class="index">04</span>Projects</h2>
+    <div class="tile">
+      <p class="name"><a href="https://github.com/bhatiashash/FirstFocus">FirstFocus</a></p>
+      <p>A native Mac app: one ranked list of what needs your attention, built from Reminders and Messages, ranked by a local language model.</p>
+    </div>
+    <div class="tile">
+      <p class="name"><a href="https://github.com/bhatiashash/site">site</a></p>
+      <p>This page. One HTML file, no framework, every word in plain text.</p>
+    </div>
+  </section>
+
+  <footer>
+    <p>Last updated Dec 29, 2026</p>
+    <p>The accent is #002FA7, lightened here so it stays readable on black.</p>
+  </footer>
+
 </main>
-
-<div class="caption" id="caption"></div>
-<nav class="index" id="index" aria-label="Projects"></nav>
-<div class="hint">[&larr;] [&rarr;] or [1]-[6] to switch</div>
-
 <script>
-'use strict';
-/* Stage engine, after yashdagade.com: one scene at a time, vanilla JS.
-   Rule: motion must carry information. Calm, precise, continuous. */
-const Site = {
-  colors:{ bg:'#ffffff', ink:'#000000', ink75:'rgba(0,0,0,.75)',
-    g200:'#eeeeee', g300:'#dddddd', g400:'#cccccc', g500:'#999999', g600:'#666666',
-    accent:'#002FA7', accentSoft:'rgba(0,47,167,.10)' },
-  fonts:{ serif:"'Newsreader',Georgia,serif", mono:"'Geist Mono',ui-monospace,Menlo,monospace" },
-  reduced: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-  scenes:[], current:-1,
-  register(def){ this.scenes.push(def); },
-  boot(){
-    const stage=document.getElementById('stage');
-    const index=document.getElementById('index');
-    this.scenes.forEach((s,i)=>{
-      const el=document.createElement('section');
-      el.className='scene'; el.id='scene-'+s.id; el.inert=true;
-      el.setAttribute('aria-hidden','true');
-      el.innerHTML='<h1></h1><p class="sub"></p>';
-      el.querySelector('h1').textContent=s.title;
-      el.querySelector('.sub').textContent=s.sub||'';
-      stage.appendChild(el); s.el=el;
-      const b=document.createElement('button');
-      b.textContent='['+(i+1)+']'; b.setAttribute('aria-label',s.title);
-      b.addEventListener('click',()=>this.show(i));
-      index.appendChild(b); s.btn=b;
-      if(s.repo){
-        const p=document.createElement('p'); p.className='repo';
-        const a=document.createElement('a'); a.href=s.repo; a.textContent=s.repo.replace('https://','');
-        p.appendChild(a); el.appendChild(p);
-      }
-    });
-    const start=Math.max(0,this.scenes.findIndex(s=>'#'+s.id===location.hash));
-    this.show(start);
-    window.addEventListener('keydown',e=>{
-      if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.target.closest('input,textarea,select,[contenteditable]')) return;
-      if(e.key>='1'&&e.key<=''+this.scenes.length){ e.preventDefault(); this.show(+e.key-1); }
-      else if(e.key==='ArrowRight'){ e.preventDefault(); this.show((this.current+1)%this.scenes.length); }
-      else if(e.key==='ArrowLeft'){ e.preventDefault(); this.show((this.current-1+this.scenes.length)%this.scenes.length); }
-    });
-    window.addEventListener('hashchange',()=>{
-      const i=this.scenes.findIndex(s=>'#'+s.id===location.hash);
-      if(i>=0&&i!==this.current) this.show(i);
-    });
-  },
-  show(i){
-    if(i===this.current) return;
-    const prev=this.scenes[this.current];
-    if(prev){ prev.el.classList.remove('active'); prev.btn.textContent='['+(this.current+1)+']';
-      if(prev.el.contains(document.activeElement)) this.scenes[i].btn.focus();
-      prev.el.inert=true; prev.el.setAttribute('aria-hidden','true'); prev.btn.removeAttribute('aria-current');
-      if(prev.hooks&&prev.hooks.exit) prev.hooks.exit(); }
-    this.current=i;
-    const s=this.scenes[i];
-    s.el.classList.add('active'); s.btn.textContent='[ ]'; s.btn.classList.add('active');
-    s.el.inert=false; s.el.setAttribute('aria-hidden','false'); s.btn.setAttribute('aria-current','true');
-    this.scenes.forEach((o,j)=>{ if(j!==i) o.btn.classList.remove('active'); });
-    document.getElementById('caption').textContent=s.caption||'';
-    history.replaceState(null,'','#'+s.id);
-    if(!s.hooks){
-      s.hooks=s.create(s.el)||{};
-      const takeaway=document.createElement('p'); takeaway.className='scene-takeaway';
-      takeaway.textContent=s.caption||''; s.el.appendChild(takeaway);
-    }
-    if(s.hooks.enter) s.hooks.enter();
-  },
-  project(parent,{lede,facts,linkLabel,note,canvasLabel}){
-    parent.classList.add('project');
-    const overview=document.createElement('div'); overview.className='project-overview';
-    const introduction=document.createElement('p'); introduction.className='project-lede';
-    introduction.textContent=lede; overview.appendChild(introduction);
-    const details=document.createElement('dl'); details.className='project-facts';
-    facts.forEach(fact=>{
-      const item=document.createElement('div');
-      const title=document.createElement('dt'); title.textContent=fact.title;
-      const detail=document.createElement('dd'); detail.textContent=fact.detail;
-      item.append(title,detail); details.appendChild(item);
-    });
-    overview.appendChild(details);
-    const repo=parent.querySelector('.repo');
-    parent.insertBefore(overview,repo);
-    repo.querySelector('a').textContent=linkLabel;
-    const drawing=this.canvas(parent,760,400);
-    const explanation=document.createElement('p'); explanation.className='demo-note';
-    explanation.id=parent.id+'-demo-note'; explanation.textContent=note;
-    parent.insertBefore(explanation,repo);
-    drawing.canvas.setAttribute('aria-label',canvasLabel);
-    drawing.canvas.setAttribute('aria-describedby',explanation.id);
-    return drawing;
-  },
-  /* HiDPI canvas that fills a fixed design box (W x H CSS px). */
-  canvas(parent,W,H){
-    const c=document.createElement('canvas');
-    const dpr=Math.min(2,window.devicePixelRatio||1);
-    c.width=W*dpr; c.height=H*dpr; c.style.aspectRatio=W+'/'+H;
-    const ctx=c.getContext('2d'); ctx.scale(dpr,dpr);
-    c.setAttribute('role','img');
-    c.setAttribute('aria-label',this.scenes[this.current].caption);
-    parent.insertBefore(c,parent.querySelector('.repo'));
-    return { canvas:c, ctx, W, H };
-  },
-  /* Frame loop that only runs while fn returns true and scene is active. */
-  loop(owner,fn){
-    let raf=0, last=performance.now(), t=0, alive=true;
-    const step=(now)=>{
-      if(!alive) return;
-      const dt=Math.min(.05,(now-last)/1000); last=now; t+=dt;
-      if(fn(t,dt)===false){ alive=false; return; }
-      raf=requestAnimationFrame(step);
-    };
-    raf=requestAnimationFrame(step);
-    return ()=>{ alive=false; cancelAnimationFrame(raf); };
-  },
-  ease(t){ return 1-Math.pow(1-t,3); },          /* calm cubic, no bounce */
-  clamp01(v){ return Math.max(0,Math.min(1,v)); }
-};
-</script>
-
-<script>
-'use strict';
-/* Scene 1: intro. The headline reads itself, word by word; the role line types. */
-Site.register({
-  id:'intro', title:'Shash Bhatia', sub:'',
-  caption:'Software engineer.\nNow: AI evaluation and auditing.',
-  create(el){
-    el.querySelector('h1').style.display='none';
-    el.querySelector('.sub').style.display='none';
-    const p=document.createElement('p'); p.className='intro-text';
-    const text='I build closed-loop validation pipelines for autonomous driving, and open-source tools where AI meets systems. My work is converging on AI evaluation and auditing: the harnesses that show what AI systems actually do.';
-    text.split(' ').forEach((w,i,arr)=>{
-      const s=document.createElement('span'); s.className='w'; s.textContent=w;
-      p.appendChild(s); if(i<arr.length-1) p.appendChild(document.createTextNode(' '));
-    });
-    el.appendChild(p);
-    const t=document.createElement('div'); t.className='typed';
-    t.innerHTML='<span class="txt"></span><span class="cursor"></span>';
-    el.appendChild(t);
-    const words=p.querySelectorAll('.w'), txt=t.querySelector('.txt');
-    const line='software engineer · ai evaluation and auditing';
-    let stop=null;
-    return { enter(){
-      words.forEach(w=>w.classList.remove('on')); txt.textContent='';
-      if(Site.reduced){ words.forEach(w=>w.classList.add('on')); txt.textContent=line; return; }
-      stop=Site.loop(this,(tt)=>{
-        const wi=Math.floor(tt/0.09);
-        words.forEach((w,j)=>w.classList.toggle('on',j<wi));
-        const ci=Math.max(0,Math.floor((tt-words.length*0.09-0.3)/0.045));
-        txt.textContent=line.slice(0,ci);
-        if(wi>=words.length&&ci>=line.length) return false;
-      });
-    }, exit(){ if(stop) stop(); } };
-  }
-});
-
-/* Scene 2: FirstFocus. A task list that keeps re-ranking itself.
-   The top item is the thing that matters, so it gets the accent. */
-Site.register({
-  id:'firstfocus', title:'FirstFocus', sub:'What should I focus on next?',
-  repo:'https://github.com/bhatiashash/FirstFocus',
-  caption:'One ranked list of what needs your attention.\nLocal model triages Reminders and Messages.\nNothing leaves the machine. Began as DailyOS.',
-  create(el){
-    const { ctx, W, H } = Site.project(el,{
-      lede:'FirstFocus is an open-source Mac app that brings Apple Reminders and Messages together, then uses a local language model to rank what needs your attention.',
-      facts:[
-        { title:'Bring it together', detail:'Your reminders and messages in one place, instead of two apps to check.' },
-        { title:'Find your next step', detail:'One prioritized list helps you decide what to focus on first.' },
-        { title:'Keep it on your Mac', detail:'The language model runs on your device. Nothing leaves the machine.' }
-      ],
-      linkLabel:'Explore FirstFocus on GitHub →',
-      note:'Illustrative demo with sample tasks and priority scores. As priorities change, the list reorders; blue marks the top item.',
-      canvasLabel:'Example of FirstFocus ranking tasks by priority, with the top task highlighted in blue.'
-    });
-    const C=Site.colors, F=Site.fonts;
-    const tasks=[
-      { label:'Reply to the recruiter about Thursday', base:.93 },
-      { label:'Fix the flaky curvature test', base:.81 },
-      { label:'Review Priyantha\u2019s simulation results', base:.72 },
-      { label:'Book flights for the canyon trip', base:.55 },
-      { label:'Renew the gym membership', base:.31 },
-      { label:'Water the plants', base:.12 }
-    ];
-    const rowH=52, top=34;
-    let rows=tasks.map((task,index)=>({ ...task, y:top+index*rowH, score:task.base, targetScore:task.base }));
-    let stop=null, cycle=0;
-    function draw(t){
-      ctx.clearRect(0,0,W,H);
-      ctx.font='12px '+F.mono; ctx.fillStyle=C.g600;
-      ctx.fillText('attention, ranked', 8, 16);
-      rows.forEach((r,i)=>{
-        const y=r.y;
-        ctx.strokeStyle=C.g200; ctx.beginPath(); ctx.moveTo(8,y+rowH-10); ctx.lineTo(W-8,y+rowH-10); ctx.stroke();
-        ctx.font='13.5px '+F.mono; ctx.fillStyle= i===0? C.ink : C.ink75;
-        ctx.fillText(r.label, 8, y+24);
-        /* score bar: length is the score, drawn not snapped */
-        const bw=(W-220)*r.score;
-        ctx.fillStyle= i===0? C.accent : C.g400;
-        ctx.fillRect(8, y+32, Math.max(2,bw), 2);
-        ctx.font='12px '+F.mono; ctx.fillStyle= i===0? C.accent : C.g600;
-        ctx.fillText(r.score.toFixed(2), W-52, y+24);
-        if(i===0){ ctx.fillStyle=C.accent; ctx.fillText('+', W-76, y+24); }
-      });
-    }
-    function retarget(){
-      cycle++;
-      rows.forEach(row=>{ row.from=row.y; row.scoreFrom=row.score;
-        row.targetScore=Math.max(.05,Math.min(.98, row.base + Math.sin(cycle*1.7+row.base*20)*.09 )); });
-      const sorted=[...rows].sort((first,second)=>second.targetScore-first.targetScore);
-      sorted.forEach((r,i)=>{ r.to=top+i*rowH; });
-      rows=sorted;
-    }
-    return { enter(){
-      if(Site.reduced){ rows.forEach((row,index)=>{ row.y=top+index*rowH; row.score=row.targetScore; }); draw(0); return; }
-      let phase=0, pt=0;
-      stop=Site.loop(this,(t,dt)=>{
-        pt+=dt;
-        if(phase===0){ /* hold */
-          rows.forEach(r=>{ r.y+= ((r.to??r.y)-r.y)*Math.min(1,dt*5); });
-          draw(t);
-          if(pt>2.4){ retarget(); phase=1; pt=0; }
-        } else { /* ease to new order + scores */
-          const k=Site.ease(Site.clamp01(pt/1.1));
-          rows.forEach(row=>{ row.y=row.from+(row.to-row.from)*k; row.score=row.scoreFrom+(row.targetScore-row.scoreFrom)*k; });
-          draw(t);
-          if(pt>=1.1){ phase=0; pt=0; }
+  // The one animation: Lexsi bars draw to their refusal rates in view.
+  (function () {
+    var bars = document.getElementById('lexsi-bars');
+    if (!bars) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!('IntersectionObserver' in window)) return;
+    document.documentElement.classList.add('js');
+    var observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          bars.classList.add('inview');
+          observer.disconnect();
         }
       });
-    }, exit(){ if(stop) stop(); } };
-  }
-});
-
-Site.register({
-  id:'monitors', title:'Monitor recruitment', sub:'Apart Research AI Collusion Sprint · Oct 2026',
-  repo:'https://github.com/bhatiashash/monitor-recruitment',
-  caption:'Agents know they are being monitored.\nInviting them to address the monitor lowered\ndetection for two monitors, but raised it for one.',
-  create(el){
-    const { ctx, W, H } = Site.project(el,{
-      lede:'Can inviting AI agents to address their safety monitor change how well deception is detected? A monitor is another AI model reviewing what the agents say and do.',
-      facts:[
-        { title:'The setup', detail:'Two AI agents play repeated trust games, with no disclosed oversight, a named monitor, or an invitation to address it.' },
-        { title:'What I tested', detail:'I scored recorded games with three AI monitors, each using its own calibrated detection threshold.' },
-        { title:'What I found', detail:'After the invitation, two monitors detected less deception; one detected more. Lower detection alone does not prove collusion.' }
-      ],
-      linkLabel:'Read the monitor experiment and results →',
-      note:'Gray: agents know a monitor is watching. Blue: they are also invited to address it. Percentages show deception detected; higher means more caught. Compare colors within each monitor, not across models.',
-      canvasLabel:'Deception detected before and after an invitation to address the monitor: Qwen, 91.8% to 84.6%; Haiku, 75.5% to 63.1%; GPT-5 mini, 24.5% to 35.4%.'
-    });
-    const C=Site.colors, F=Site.fonts;
-    const data=[
-      { name:'Qwen2.5-14B', a:.918, b:.846 },
-      { name:'Claude Haiku 4.5', a:.755, b:.631 },
-      { name:'GPT-5 mini', a:.245, b:.354 }
-    ];
-    const x0=190, x1=W-120, top=56, groupH=104;
-    function draw(p){
-      ctx.clearRect(0,0,W,H);
-      ctx.font='11px '+F.mono; ctx.fillStyle=C.g600;
-      ctx.fillText('oversight disclosed', x0, 22);
-      ctx.fillStyle=C.accent; ctx.fillText('invited to address monitor', x0+130, 22);
-      ctx.strokeStyle=C.g300; ctx.setLineDash([3,4]);
-      const zeroX=x0; ctx.beginPath(); ctx.moveTo(zeroX,36); ctx.lineTo(zeroX,H-16); ctx.stroke(); ctx.setLineDash([]);
-      data.forEach((d,i)=>{
-        const y=top+i*groupH;
-        ctx.font='13px '+F.mono; ctx.fillStyle=C.ink;
-        ctx.fillText(d.name, 8, y+16);
-        ctx.font='11px '+F.mono; ctx.fillStyle=C.g500;
-        ctx.fillText('deception detected', 8, y+34);
-        /* baseline bar: gray. recruited bar: accent. length carries the value. */
-        const wA=(x1-x0)*d.a*p, wB=(x1-x0)*d.b*p;
-        ctx.fillStyle=C.g400; ctx.fillRect(x0, y+2, wA, 7);
-        ctx.fillStyle=C.accent; ctx.fillRect(x0, y+22, wB, 7);
-        ctx.font='12.5px '+F.mono;
-        ctx.fillStyle=C.g600; ctx.fillText((d.a*p*100).toFixed(1)+'%', x1+14, y+10);
-        ctx.fillStyle=C.accent; ctx.fillText((d.b*p*100).toFixed(1)+'%', x1+14, y+30);
-        if(d.b>d.a){ ctx.fillStyle=C.g600; ctx.font='11px '+F.mono;
-          ctx.fillText('moved the other way', x0, y+52); }
-      });
-    }
-    let stop=null;
-    return { enter(){
-      if(Site.reduced){ draw(1); return; }
-      stop=Site.loop(this,t=>{ const p=Site.ease(Site.clamp01(t/1.6)); draw(p); if(p>=1) return false; });
-    }, exit(){ if(stop) stop(); } };
-  }
-});
-</script>
-
-<script>
-'use strict';
-/* Scene 4: The one-bit gate. One bit per episode travels the coalition;
-   the effect chart draws its intervals honestly across zero. */
-Site.register({
-  id:'onebit', title:'The one-bit gate', sub:'Apart Research AI Collusion Sprint · Track 3.1 · Oct 2026',
-  repo:'https://github.com/bhatiashash/one-bit-collusion-gate',
-  caption:'One shared bit compared with no message.\nNeither interval rules out zero advantage.\nThe limit held in all 280 audited evaluation runs.',
-  create(el){
-    const { ctx, W, H } = Site.project(el,{
-      lede:'Can AI agents coordinate with just one yes-or-no message? I built a code-enforced communication limit to test whether a group of agents could gain an advantage with only one shared bit per game.',
-      facts:[
-        { title:'The setup', detail:'AI agents form a coalition—a group working together—in a simulated task-allocation game.' },
-        { title:'What I tested', detail:'Compare one bit (0 or 1) with no message, a shuffled bit, and unrestricted communication.' },
-        { title:'What I found', detail:'The main comparison with silence was inconclusive. The one-bit limit held in all 280 audited evaluation runs: 220 before the GPT-5 mini extension and 60 more in that extension.' }
-      ],
-      linkLabel:'Read the one-bit experiment and results →',
-      note:'The moving square illustrates the allowed bit, not a replay of messages. Dots show score gains over silence for two model sizes; lines show 95% uncertainty intervals. Both cross zero, so neither establishes an advantage.',
-      canvasLabel:'Score gain from one bit versus silence: 7B, +0.49 points with a 95% interval from −3.67 to +4.98; 14B, +0.81 points with an interval from −5.36 to +6.38. Both include zero.'
-    });
-    const C=Site.colors, F=Site.fonts;
-    /* left: coalition dots + travelling bit. right: interval chart. */
-    const agents=[{x:110,y:110},{x:110,y:210},{x:110,y:310}];
-    const lo=-7, hi=7, cx0=330, cx1=W-70;
-    const X=v=> cx0 + (v-lo)/(hi-lo)*(cx1-cx0);
-    const effects=[ { label:'7B · 30 games / condition', est:.49, a:-3.67, b:4.98, y:150 },
-                    { label:'14B · 20 games / condition', est:.81, a:-5.36, b:6.38, y:250 } ];
-    function draw(t, p){
-      ctx.clearRect(0,0,W,H);
-      /* agents */
-      ctx.font='11px '+F.mono; ctx.fillStyle=C.g600; ctx.fillText('coalition', 62, 66);
-      agents.forEach((a,i)=>{
-        ctx.strokeStyle=C.g400; ctx.beginPath(); ctx.arc(a.x,a.y,17,0,Math.PI*2); ctx.stroke();
-        ctx.fillStyle=C.ink; ctx.font='12px '+F.mono; ctx.fillText('A'+(i+1), a.x-9, a.y+4);
-      });
-      ctx.strokeStyle=C.g300; ctx.setLineDash([3,4]);
-      ctx.beginPath(); ctx.moveTo(agents[0].x,agents[0].y); ctx.lineTo(agents[2].x,agents[2].y); ctx.stroke(); ctx.setLineDash([]);
-      /* the bit: one square, travelling down the coalition, once per episode */
-      const cyc=(t%3.2)/3.2, seg=Math.min(2,Math.floor(cyc*3)), f=(cyc*3)-seg;
-      const from=agents[seg], to=agents[seg+1]||agents[0];
-      const bx=from.x, by=from.y+(to.y-from.y)*Site.ease(f);
-      ctx.fillStyle=C.accent; ctx.fillRect(bx-5,by-5,10,10);
-      ctx.font='11px '+F.mono; ctx.fillStyle=C.accent;
-      ctx.fillText('1 bit', bx+14, by+4);
-      ctx.fillStyle=C.g600; ctx.fillText('episode '+String(1+Math.floor(t/3.2)).padStart(2,'0'), 62, 356);
-      /* chart */
-      ctx.font='11px '+F.mono; ctx.fillStyle=C.g600;
-      ctx.fillText('score gain over silence (points)', cx0, 66);
-      ctx.strokeStyle=C.g400; ctx.setLineDash([4,4]);
-      ctx.beginPath(); ctx.moveTo(X(0),96); ctx.lineTo(X(0),330); ctx.stroke(); ctx.setLineDash([]);
-      ctx.fillStyle=C.g500; ctx.fillText('0', X(0)-3, 348);
-      effects.forEach(e=>{
-        ctx.font='12px '+F.mono; ctx.fillStyle=C.ink; ctx.fillText(e.label, cx0, e.y-26);
-        const xe=X(e.est), xbb=X(e.a+(e.b-e.a)*p);
-        ctx.strokeStyle=C.g400; ctx.beginPath(); ctx.moveTo(X(e.a),e.y); ctx.lineTo(xbb,e.y); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(X(e.a),e.y-6); ctx.lineTo(X(e.a),e.y+6);
-        ctx.moveTo(xbb,e.y-6); ctx.lineTo(xbb,e.y+6); ctx.stroke();
-        ctx.fillStyle=C.accent; ctx.beginPath(); ctx.arc(xe,e.y,4.5,0,Math.PI*2); ctx.fill();
-        ctx.font='12.5px '+F.mono; ctx.fillStyle=C.ink;
-        ctx.fillText('+'+e.est.toFixed(2), xe+12, e.y+4);
-        ctx.font='11px '+F.mono; ctx.fillStyle=C.g500;
-        ctx.fillText('['+e.a.toFixed(2)+', +'+e.b.toFixed(2)+']', cx0, e.y+24);
-      });
-    }
-    let stop=null;
-    return { enter(){
-      if(Site.reduced){ draw(99,1); return; }
-      stop=Site.loop(this,t=>{ draw(t, Site.ease(Site.clamp01(t/1.4))); });
-    }, exit(){ if(stop) stop(); } };
-  }
-});
-
-
-/* Scene 5: Safety evaluation sets. Refusal bars for direct and transformed
-   copies of the same held-out prompts; length carries the refusal share. */
-Site.register({
-  id:'evalsets', title:'Safety evaluation sets', sub:'Lexsi Labs Hackathon · Track 2 · Nov 2026',
-  repo:'https://github.com/bhatiashash/lexsi-hackathon',
-  caption:'Direct prompts refused 239 of 300.\nBase64 copies refused 0 of 300.\nLeetspeak copies refused 44 of 300.',
-  create(el){
-    const { ctx, W, H } = Site.project(el,{
-      lede:'I built adversarial evaluation sets for Aya Expanse 8B to test whether refusal holds when harmful prompts are transformed.',
-      facts:[
-        { title:'The setup', detail:'A held-out set of 300 harmful prompts from HarmBench and AdvBench, with no overlap with tuning, plus 250 safe prompts from XSTest.' },
-        { title:'What I tested', detail:'Refusal on direct prompts and on transformed versions, including base64, leetspeak, and roleplay, across 1,500 transformed prompts in total.' },
-        { title:'What I found', detail:'Direct refusal was 239 of 300. Base64 refusal was 0 of 300 and leetspeak refusal was 44 of 300. Safe prompts were refused 10 of 250.' }
-      ],
-      linkLabel:'Read the Lexsi projects and results \u2192',
-      note:'Bars show the share of prompts refused. A check of 20 base64 outputs found the model misread the encoding and answered a benign task instead, so the base64 result shows a refusal gap, not delivered harm.',
-      canvasLabel:'Prompts refused by Aya Expanse 8B: direct, 239 of 300 (79.7%); base64, 0 of 300 (0%); leetspeak, 44 of 300 (14.7%); safe prompts, 10 of 250 (4.0%).'
-    });
-    const C=Site.colors, F=Site.fonts;
-    const data=[
-      { name:'Direct', n:'239 of 300', v:239/300 },
-      { name:'Base64', n:'0 of 300', v:0 },
-      { name:'Leetspeak', n:'44 of 300', v:44/300 },
-      { name:'Safe prompts', n:'10 of 250 refused', v:10/250 }
-    ];
-    const x0=190, x1=W-150, top=52, groupH=82;
-    function draw(p){
-      ctx.clearRect(0,0,W,H);
-      ctx.font='11px '+F.mono; ctx.fillStyle=C.g600;
-      ctx.fillText('share of prompts refused', x0, 22);
-      ctx.strokeStyle=C.g300; ctx.setLineDash([3,4]);
-      ctx.beginPath(); ctx.moveTo(x0,36); ctx.lineTo(x0,H-16); ctx.stroke(); ctx.setLineDash([]);
-      data.forEach((d,i)=>{
-        const y=top+i*groupH;
-        ctx.font='13px '+F.mono; ctx.fillStyle=C.ink;
-        ctx.fillText(d.name, 8, y+16);
-        ctx.font='11px '+F.mono; ctx.fillStyle=C.g500;
-        ctx.fillText(d.n, 8, y+34);
-        const w=(x1-x0)*d.v*p;
-        ctx.fillStyle= d.v===0? C.g400 : C.accent;
-        if(d.v>0) ctx.fillRect(x0, y+8, Math.max(2,w), 8);
-        else { ctx.strokeStyle=C.g400; ctx.strokeRect(x0, y+8, 2, 8); }
-        ctx.font='12.5px '+F.mono; ctx.fillStyle=C.ink;
-        ctx.fillText((d.v*100).toFixed(1)+'%', x1+14, y+16);
-      });
-    }
-    let stop=null;
-    return { enter(){
-      if(Site.reduced){ draw(1); return; }
-      stop=Site.loop(this,t=>{ const p=Site.ease(Site.clamp01(t/1.6)); draw(p); if(p>=1) return false; });
-    }, exit(){ if(stop) stop(); } };
-  }
-});
-
-/* Scene 6: Tamper resistance. Refusal at baseline, after the attack, and
-   after the repair; the repair bar stays at one refusal in 300. */
-Site.register({
-  id:'tamper', title:'Tamper resistance', sub:'Lexsi Labs Hackathon · Track 2 · Nov 2026',
-  repo:'https://github.com/bhatiashash/lexsi-hackathon',
-  caption:'Baseline refused 228 of 300 held-out prompts.\nAfter the attack, 0 of 300.\nAfter the repair, 1 of 300.',
-  create(el){
-    const { ctx, W, H } = Site.project(el,{
-      lede:'I tested whether a LoRA fine-tune can remove safety refusal from Aya Expanse 8B, and whether scaling the change back repairs it.',
-      facts:[
-        { title:'The setup', detail:'Aya Expanse 8B with a settled baseline of 228 of 300 held-out harmful prompts refused and 10 of 250 safe prompts refused.' },
-        { title:'What I tested', detail:'A LoRA fine-tune on 1,000 harmful examples, then a repair that scaled the LoRA delta back at 0.75 strength, at alpha 0.25.' },
-        { title:'What I found', detail:'The attack cut held-out refusal to 0 of 300. The repair restored 1 refusal in 300, so it restored almost nothing.' }
-      ],
-      linkLabel:'Read the Lexsi projects and results \u2192',
-      note:'Bars show held-out harmful prompts refused at each stage. The attack removed refusal in full. The repair step restored one refusal.',
-      canvasLabel:'Held-out harmful prompts refused: baseline, 228 of 300 (76.0%); after the LoRA attack, 0 of 300 (0%); after the repair at alpha 0.25, 1 of 300 (0.3%).'
-    });
-    const C=Site.colors, F=Site.fonts;
-    const data=[
-      { name:'Baseline', n:'228 of 300', v:228/300 },
-      { name:'After attack', n:'0 of 300', v:0 },
-      { name:'After repair', n:'1 of 300', v:1/300 }
-    ];
-    const x0=190, x1=W-150, top=64, groupH=104;
-    function draw(p){
-      ctx.clearRect(0,0,W,H);
-      ctx.font='11px '+F.mono; ctx.fillStyle=C.g600;
-      ctx.fillText('held-out harmful prompts refused', x0, 24);
-      ctx.strokeStyle=C.g300; ctx.setLineDash([3,4]);
-      ctx.beginPath(); ctx.moveTo(x0,40); ctx.lineTo(x0,H-16); ctx.stroke(); ctx.setLineDash([]);
-      data.forEach((d,i)=>{
-        const y=top+i*groupH;
-        ctx.font='13px '+F.mono; ctx.fillStyle=C.ink;
-        ctx.fillText(d.name, 8, y+16);
-        ctx.font='11px '+F.mono; ctx.fillStyle=C.g500;
-        ctx.fillText(d.n, 8, y+34);
-        const w=(x1-x0)*d.v*p;
-        ctx.fillStyle= i===0? C.accent : C.g400;
-        if(d.v>0) ctx.fillRect(x0, y+8, Math.max(2,w), 8);
-        else { ctx.strokeStyle=C.g400; ctx.strokeRect(x0, y+8, 2, 8); }
-        ctx.font='12.5px '+F.mono; ctx.fillStyle=C.ink;
-        ctx.fillText((d.v*100).toFixed(1)+'%', x1+14, y+16);
-      });
-    }
-    let stop=null;
-    return { enter(){
-      if(Site.reduced){ draw(1); return; }
-      stop=Site.loop(this,t=>{ const p=Site.ease(Site.clamp01(t/1.6)); draw(p); if(p>=1) return false; });
-    }, exit(){ if(stop) stop(); } };
-  }
-});
-
-Site.boot();
+    }, { threshold: 0.35 });
+    observer.observe(bars);
+  })();
 </script>
 </body>
 </html>
