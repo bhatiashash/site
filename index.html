@@ -474,6 +474,26 @@
 <script>
   (function () {
     var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // iOS Safari can restore this page from its back-forward cache with
+    // CSS animations left frozen, and can leave them paused after the
+    // tab was backgrounded. Restart the diagram loops whenever the page
+    // is shown again so they always run while on screen. Inline
+    // animation-delay values survive, so each loop keeps its phase.
+    if (!reduced) {
+      var restartDiagrams = function () {
+        document.querySelectorAll('[class*="anim-"]').forEach(function (el) {
+          el.style.animation = 'none';
+          void el.getBoundingClientRect();
+          el.style.animation = '';
+        });
+      };
+      window.addEventListener('pageshow', function (event) {
+        if (event.persisted) restartDiagrams();
+      });
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) restartDiagrams();
+      });
+    }
     // Scroll progress line: fills left to right with page scroll.
     var progress = document.getElementById('scroll-progress');
     var progressTicking = false;
